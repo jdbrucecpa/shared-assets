@@ -18,11 +18,14 @@ tagged by birth-year generation (Strauss–Howe through 1900, Pew from 1901) plu
 | `outcomes.csv` | Annual prosperity, productivity and well-being series used for comparison |
 | `parity_outcomes.md` | Does parity line up with good times? Tests, terciles, robustness |
 | `parity_good_times.png`, `parity_outcomes_scatter.png` | Charts for the above |
+| `parity_politics.md` | Parity vs. presidential/congressional approval, trust in government, confidence in the branches |
+| `politics.csv`, `politics_tests.csv` | Annual approval/trust/confidence series and the test results |
+| `parity_politics.png`, `parity_presidencies.png` | Charts for the above |
 
 Rebuild (downloads sources into `.cache/`, then checks against FJC pages and Wikidata):
 
 ```sh
-pip install pandas matplotlib tabulate xlrd openpyxl statsmodels
+pip install pandas matplotlib tabulate xlrd openpyxl statsmodels lxml
 python -I build.py && python -I verify.py && python -I representation.py \
-  && python -I parity.py && python -I outcomes.py
+  && python -I parity.py && python -I outcomes.py && python -I politics.py
 ```
