@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
-CACHE = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT / ".cache"
+CACHE = Path(sys.argv[1]) if len(sys.argv) > 1 and __name__ == "__main__" else OUT / ".cache"
 CUTOFF = pd.Timestamp("1900-01-01")
 TODAY = pd.Timestamp(date.today())
 
@@ -125,6 +125,7 @@ def build_presidents() -> tuple[pd.DataFrame, dict]:
             "presidencies": runs,
             "bioguide": p["id"].get("bioguide"),
             "wikidata": p["id"].get("wikidata"),
+            "_spans": [(pd.Timestamp(t["start"]), pd.Timestamp(t["end"])) for t in terms],
         })
     df = tag(pd.DataFrame(rows)).sort_values("start_year").reset_index(drop=True)
     return df, {"people_all_time": all_people, "presidencies_all_time": presidencies}
@@ -179,6 +180,7 @@ def build_justices() -> pd.DataFrame:
             "roles": "; ".join(f"{a['title']} {a['start'].year}–{'' if pd.isna(a['end']) else a['end'].year}"
                                for a in apps),
             "fjc_nid": r["nid"],
+            "_spans": [(a["start"], a["end"]) for a in apps],
         })
     df = pd.DataFrame(rows)
     # FJC lists both John Marshall Harlans under the same name; use the conventional "II".
