@@ -9,12 +9,11 @@ congress-legislators (all senators since 1789, all presidents) and the FJC
 judges export (all justices). One person who held several offices counts once in
 "any office".
 
-Denominator: the generation's peak number of U.S. residents, read off the cohort's
-counts across every census or estimate from 1850 to today:
-  * peak at ages 25+  (main: the most adults of that generation ever alive here at
-    once, a lower bound on how many reached adulthood in the U.S.)
-  * peak at any age  (closer to "everyone who ever lived", still a lower bound,
-    because deaths and arrivals between observations net out)
+Denominator: members of the generation who reached 18 in the U.S. For each birth
+year, the cohort's count at age 18, interpolated along the cohort between
+observations (decennial 1850-1890, annual since 1900), i.e. births minus deaths
+before 18 (plus child immigrants), measured rather than modelled. Alternatives kept
+for comparison: the peak number alive at ages 25+ and at any age.
 1850-1890: decennial census population by age (Historical Statistics of the United
 States, Colonial Times to 1970, series A119-134, transcribed from the scanned
 table and checked against its printed totals); 1900-present: annual Census Bureau
@@ -131,6 +130,18 @@ def cohort_table() -> tuple[pd.DataFrame, list[str]]:
     return t.reindex(columns=sorted(t.columns)), notes
 
 
+def count_at_age(col: pd.Series, b: int, age: float = 18.5) -> tuple[float, float]:
+    """Cohort size at a given age, interpolated along the cohort between observations
+    (decennial before 1900, annual after). Returns (count, age actually used)."""
+    col = col.dropna()
+    ages = col.index.values - b
+    if ages.min() > age:  # cohort first observed older than `age`: use first observation
+        return float(col.iloc[0]), float(ages.min())
+    if ages.max() < age:  # not that old yet: latest observation
+        return float(col.iloc[-1]), float(ages.max())
+    return float(np.interp(age, ages, col.values)), age
+
+
 def denominators(ct: pd.DataFrame) -> pd.DataFrame:
     obs_years = ct.index.values
     rows = []
@@ -140,9 +151,16 @@ def denominators(ct: pd.DataFrame) -> pd.DataFrame:
         if not births:
             rows.append({"generation": g})
             continue
-        peak_any = peak_adult = 0.0
+        peak_any = peak_adult = reached18 = 0.0
         first_age = None
+        late, early = [], []
         for b in births:
+            n18, used = count_at_age(ct[b], b)
+            reached18 += n18
+            if used > 18.5:
+                late.append((b, used))
+            elif used < 18.5:
+                early.append((b, used))
             col = ct[b].dropna()
             ages = col.index.values - b
             peak_any += col.max()
@@ -151,14 +169,17 @@ def denominators(ct: pd.DataFrame) -> pd.DataFrame:
             fa = int(ages.min())
             first_age = fa if first_age is None else max(first_age, fa)
         oldest_first_obs = int(ct[births[0]].dropna().index.min() - births[0])
-        rows.append({"generation": g, "peak_any_age": peak_any, "peak_adult": peak_adult,
-                     "first_observed_age_oldest": oldest_first_obs,
-                     "youngest_age_now": NOW - hi})
+        rows.append({"generation": g, "reached_18": reached18, "peak_any_age": peak_any, "peak_adult": peak_adult,
+                     "first_observed_age_oldest": oldest_first_obs, "youngest_age_now": NOW - hi,
+                     "n18_note": (f"{len(late)} birth years first counted at ages "
+                                  f"{min(u for _, u in late):.0f}–{max(u for _, u in late):.0f} (1850 census)"
+                                  if late else "") +
+                                 (f"{len(early)} birth years not yet 18: current count used" if early else "")})
     d = pd.DataFrame(rows).set_index("generation")
     # A cohort first seen after ~30 has already lost members (and the 1850 top age group is
     # spread by assumption), so no usable peak: blank those denominators.
     bad = d.first_observed_age_oldest > 30
-    d.loc[bad, ["peak_any_age", "peak_adult"]] = np.nan
+    d.loc[bad, ["peak_any_age", "peak_adult", "reached_18"]] = np.nan
     d["denominator_note"] = ""
     d.loc[bad | d.first_observed_age_oldest.isna(), "denominator_note"] = "no usable population data (pre-1850 cohorts)"
     d.loc[d.peak_adult.isna() & ~bad & d.first_observed_age_oldest.notna(), "denominator_note"] = "too young: not all 25 yet"
@@ -230,12 +251,12 @@ INK, INK2, GRID, BLUE = "#191919", "#666666", "#e4e4e4", "#257de0"
 
 
 def chart(t: pd.DataFrame, path: Path):
-    d = t[t.peak_adult.notna() & (t["Any office"] > 0)]
+    d = t[t.reached_18.notna() & (t["Any office"] > 0)]
     incomplete = d.index.isin(["Gen X", "Millennial"])
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), dpi=150, sharey=True)
     y = np.arange(len(d))[::-1]
     for ax, col, title, fmt in [
-            (axes[0], "Any per M", "Office-holders per million who lived here as adults (raw)", "{:.1f}"),
+            (axes[0], "Any per M", "Office-holders per million who reached 18 here (raw)", "{:.1f}"),
             (axes[1], "Lifetime index (adults)", "Era-adjusted lifetime index (1.0 = fair share)", "{:.2f}×")]:
         for yi, (g, v), inc in zip(y, d[col].items(), incomplete):
             ax.barh(yi, v, color="white" if inc else BLUE, edgecolor=BLUE, hatch="////" if inc else None, height=0.68)
@@ -251,7 +272,7 @@ def chart(t: pd.DataFrame, path: Path):
     axes[1].set_xlim(0, max(1.6, d["Lifetime index (adults)"].max() * 1.15))
     fig.suptitle("Presidents, justices and senators each generation has produced, all time",
                  x=0.01, ha="left", fontsize=12, color=INK)
-    fig.text(0.01, 0.01, "Raw: unique office-holders ÷ peak number of the generation alive in the U.S. at ages 25+. "
+    fig.text(0.01, 0.01, "Raw: unique office-holders ÷ members of the generation who reached 18 in the U.S. "
              "Index: office-holders who first took office 1850+ ÷ the number expected if each year's newcomers "
              "matched the voting-age population's generational mix. Hatched = still entering office.",
              fontsize=7.2, color=INK2, wrap=True)
@@ -267,13 +288,15 @@ def main():
     c = counts(d)
     t = c.join(den)
     M = 1e6
-    t["Senators per M"] = t.Senator / t.peak_adult * M
-    t["Any per M"] = t["Any office"] / t.peak_adult * M
-    t["Any by 45 per M"] = t["Any, entered by 45"] / t.peak_adult * M
-    t["Any by 60 per M"] = t["Any, entered by 60"] / t.peak_adult * M
-    t["Presidents per 100M"] = t.President / t.peak_adult * 1e8
-    t["Justices per 100M"] = t.Justice / t.peak_adult * 1e8
-    t["Any per M (any-age peak)"] = t["Any office"] / t.peak_any_age * M
+    base = t.reached_18
+    t["Senators per M"] = t.Senator / base * M
+    t["Any per M"] = t["Any office"] / base * M
+    t["Any by 45 per M"] = t["Any, entered by 45"] / base * M
+    t["Any by 60 per M"] = t["Any, entered by 60"] / base * M
+    t["Presidents per 100M"] = t.President / base * 1e8
+    t["Justices per 100M"] = t.Justice / base * 1e8
+    t["Any per M (peak adults 25+)"] = t["Any office"] / t.peak_adult * M
+    t["Added after 18, %"] = 100 * (t.peak_adult / t.reached_18 - 1)
     for lab, fn in [("adults", rep.voting_age), ("30+", lambda y: 30)]:
         e = expected_entrants(d, adult_shares(ct, fn))
         t[f"expected ({lab})"] = e.expected_entrants
@@ -291,20 +314,26 @@ def main():
 
 
 def report(t: pd.DataFrame, d: pd.DataFrame, notes: list[str]) -> str:
-    rated = t[t.peak_adult.notna() & (t["Any office"] > 0)]
+    rated = t[t.reached_18.notna() & (t["Any office"] > 0)]
     complete = rated[~rated.index.isin(["Gen X", "Millennial"])]
     li = complete["Lifetime index (adults)"]
-    pop_growth = t.loc["Boomer", "peak_adult"] / t.loc["Gilded", "peak_adult"]
+    pop_growth = t.loc["Boomer", "reached_18"] / t.loc["Gilded", "reached_18"]
     raw_drop = t.loc["Gilded", "Any per M"] / t.loc["Boomer", "Any per M"]
     first = d.sort_values("start_year").drop_duplicates("person")
     youngest_any = first[first.generation == "Millennial"].sort_values("start_year")
     t1 = pd.DataFrame({
         "Senators": t.Senator, "Presidents": t.President, "Justices": t.Justice, "Any office (unique)": t["Any office"],
-        "Peak adults (25+), M": (t.peak_adult / 1e6).round(1),
-        "Per million": t["Any per M"].round(2), "Senators per M": t["Senators per M"].round(2),
+        "Reached 18, M": (t.reached_18 / 1e6).round(1),
+        "Per million reaching 18": t["Any per M"].round(2), "Senators per M": t["Senators per M"].round(2),
         "Presidents per 100M": t["Presidents per 100M"].round(1), "Justices per 100M": t["Justices per 100M"].round(1),
         "Note": t.denominator_note.fillna(""),
     })
+    t1b = pd.DataFrame({
+        "Reached 18, M": (t.reached_18 / 1e6).round(2), "Peak alive at 25+, M": (t.peak_adult / 1e6).round(2),
+        "Peak ÷ reached 18": (t.peak_adult / t.reached_18).round(3),
+        "Per M (reached 18)": t["Any per M"].round(2), "Per M (peak 25+)": t["Any per M (peak adults 25+)"].round(2),
+        "Coverage note": t.n18_note.fillna(""),
+    }).loc[[g for g in t.index if g not in ("Awakening", "Liberty", "Republican", "Compromise", "Unknown")]]
     t2 = pd.DataFrame({
         "Entered office 1850+": t.actual_entrants_since_1850.astype("Int64"),
         "Expected (voting-age share)": t["expected (adults)"].round(1),
@@ -320,8 +349,9 @@ def report(t: pd.DataFrame, d: pd.DataFrame, notes: list[str]) -> str:
         "unlike the 1900+ scope of the other files._", "",
         "## Short answer", "",
         f"- **Raw per-capita rates mostly measure population growth.** The Gilded Generation produced "
-        f"{t.loc['Gilded', 'Any per M']:.1f} office-holders per million adults; Boomers {t.loc['Boomer', 'Any per M']:.1f} "
-        f"({raw_drop:.0f}× fewer). The Boomer cohort's peak adult population is {pop_growth:.1f}× the Gilded one, "
+        f"{t.loc['Gilded', 'Any per M']:.1f} office-holders per million members who reached 18; Boomers "
+        f"{t.loc['Boomer', 'Any per M']:.1f} "
+        f"({raw_drop:.0f}× fewer). {pop_growth:.1f}× as many Boomers as Gilded reached 18 in the U.S., "
         "while the number of seats barely grew (62 senators in 1850, 100 since 1959; one president; 9 justices since "
         "1869). Every later, larger generation looks under-represented on this measure.",
         f"- **Era-adjusted, most generations are near parity; three are not.** Comparing each generation's "
@@ -331,7 +361,8 @@ def report(t: pd.DataFrame, d: pd.DataFrame, notes: list[str]) -> str:
         f"({li['Greatest']:.2f}×) and **Lost** ({li['Lost']:.2f}×) on the low side.",
         f"- **Why the Greatest Generation comes out low** despite {int(t.loc['Greatest', 'President'])} presidents: it "
         f"is the widest bucket (27 birth years) and was the largest share of adults for decades "
-        f"({t.loc['Greatest', 'peak_adult'] / 1e6:.0f}M at peak), and it lived long past its office-holding years, so "
+        f"({t.loc['Greatest', 'reached_18'] / 1e6:.0f}M reached 18, more than any generation before the Boomers), "
+        "and it lived long past its office-holding years, so "
         "its expected share is large. The small Silent cohort, squeezed between it and the Boomers, picked up seats "
         "out of proportion to its size: the same pattern as in `representation.md`.",
         f"- **Still in progress:** Gen X ({t.loc['Gen X', 'Lifetime index (adults)']:.2f}× so far) and Millennials "
@@ -341,10 +372,19 @@ def report(t: pd.DataFrame, d: pd.DataFrame, notes: list[str]) -> str:
         "",
         "![Lifetime](lifetime.png)", "",
         "## Counts and raw rates", "",
-        "Denominator = the most members of the generation ever counted alive in the U.S. at once at ages 25+ "
-        "(summed over its birth years, from the 1850–1890 censuses and annual estimates since 1900). It is a lower "
-        "bound on everyone who reached adulthood here, because deaths and arrivals between observations net out.", "",
+        "Denominator = **members of the generation who reached 18 in the U.S.**: for each birth year, the number "
+        "counted alive at age 18 (interpolated along the cohort between the 1850–1890 censuses, annual estimates "
+        "since 1900), summed over the generation's birth years. That is births minus deaths before 18, measured "
+        "rather than modelled from life tables; it includes children who immigrated and excludes people who "
+        "arrived as adults.", "",
         t1.to_markdown(), "",
+        "### Denominator check", "",
+        "The alternative denominator is the most members ever alive here at once at ages 25+. Their ratio shows "
+        "the net effect of adult immigration minus deaths after 18: below 1 for the 19th-century generations "
+        "(high young-adult mortality, the Civil War, and peaks only observed at decennial censuses), above 1 for "
+        "later ones (adult immigration). Either way the per-million rates move by about 10% or less and the "
+        "ranking does not change.", "",
+        t1b.to_markdown(), "",
         "## Era-adjusted lifetime index", "",
         "For each year from 1850, the people who first took any of the three offices that year are spread across "
         "generations in proportion to the voting-age population (21+ before 1971, 18+ after; or, alternatively, "
