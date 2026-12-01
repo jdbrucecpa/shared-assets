@@ -97,7 +97,7 @@ def tag(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- presidents
-def build_presidents() -> tuple[pd.DataFrame, dict]:
+def build_presidents(cutoff: pd.Timestamp = CUTOFF) -> tuple[pd.DataFrame, dict]:
     ex = json.loads((CACHE / "executive.json").read_text())
     rows, all_people, presidencies = [], 0, 0
     for p in ex:
@@ -109,7 +109,7 @@ def build_presidents() -> tuple[pd.DataFrame, dict]:
         terms.sort(key=lambda t: t["start"])
         runs = 1 + sum(1 for a, b in zip(terms, terms[1:]) if a["end"] != b["start"])
         presidencies += runs
-        if max(pd.Timestamp(t["end"]) for t in terms) < CUTOFF:
+        if max(pd.Timestamp(t["end"]) for t in terms) < cutoff:
             continue
         start = pd.Timestamp(terms[0]["start"])
         end = pd.Timestamp(terms[-1]["end"])
@@ -132,7 +132,7 @@ def build_presidents() -> tuple[pd.DataFrame, dict]:
 
 
 # ------------------------------------------------------------------ justices
-def build_justices() -> pd.DataFrame:
+def build_justices(cutoff: pd.Timestamp = CUTOFF) -> pd.DataFrame:
     j = pd.read_csv(CACHE / "judges.csv", dtype=str, encoding="latin-1")
     rows = []
     for _, r in j.iterrows():
@@ -157,7 +157,7 @@ def build_justices() -> pd.DataFrame:
         apps.sort(key=lambda a: a["start"])
         serving = pd.isna(apps[-1]["end"])
         last_end = apps[-1]["end"]
-        if not serving and last_end < CUTOFF:
+        if not serving and last_end < cutoff:
             continue
         name = " ".join(x for x in [r["First Name"], r["Middle Name"], r["Last Name"]]
                         if isinstance(x, str) and x.strip())
@@ -197,11 +197,11 @@ def load_legislators() -> list[dict]:
     return out
 
 
-def build_senators(legs: list[dict]) -> tuple[pd.DataFrame, pd.DataFrame]:
+def build_senators(legs: list[dict], cutoff: pd.Timestamp = CUTOFF) -> tuple[pd.DataFrame, pd.DataFrame]:
     rows, terms_rows = [], []
     for p in legs:
         terms = [t for t in p["terms"] if t["type"] == "sen"]
-        if not terms or max(pd.Timestamp(t["end"]) for t in terms) < CUTOFF:
+        if not terms or max(pd.Timestamp(t["end"]) for t in terms) < cutoff:
             continue
         terms.sort(key=lambda t: t["start"])
         bid = p["id"]["bioguide"]

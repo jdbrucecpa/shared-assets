@@ -21,11 +21,13 @@ tagged by birth-year generation (Strauss–Howe through 1900, Pew from 1901) plu
 | `parity_politics.md` | Parity vs. presidential/congressional approval, trust in government, confidence in the branches |
 | `politics.csv`, `politics_tests.csv` | Annual approval/trust/confidence series and the test results |
 | `parity_politics.png`, `parity_presidencies.png` | Charts for the above |
+| `lifetime.md`, `lifetime.csv`, `lifetime.png` | All-time office-holders per generation vs. how many of that generation ever lived here; era-adjusted lifetime index |
 
 Rebuild (downloads sources into `.cache/`, then checks against FJC pages and Wikidata):
 
 ```sh
 pip install pandas matplotlib tabulate xlrd openpyxl statsmodels lxml
 python -I build.py && python -I verify.py && python -I representation.py \
-  && python -I parity.py && python -I outcomes.py && python -I politics.py
+  && python -I parity.py && python -I outcomes.py && python -I politics.py \
+  && python -I lifetime.py
 ```
