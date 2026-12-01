@@ -169,3 +169,59 @@ Scope is people who served on or after 1900-01-01, so the first Gilded/Progressi
 - No Wikipedia scraping. bioguide.congress.gov blocks automated clients (Cloudflare challenge), so spot checks use the bioguide-derived congress-legislators fields, FJC pages and Wikidata (structured data).
 
 <!-- NOTES -->
+## Verification
+
+### Missing birthdates
+
+- presidents: 0 missing
+- justices: 0 missing
+- senators: 0 missing
+- justices with year-only birthdates (FJC withholds month/day for living judges): 11 — Anthony McLeod Kennedy, Clarence Thomas, Stephen Gerald Breyer, John Glover Roberts, Jr., Samuel A. Alito, Jr., Sonia Sotomayor, Elena Kagan, Neil M. Gorsuch, Brett M. Kavanaugh, Amy Coney Barrett, Ketanji Brown Jackson. Generation needs only the year, so tagging is unaffected.
+
+### Sanity checks
+
+- executive.json, all time: 45 people, 47 presidencies (non-consecutive terms counted separately). Expected 45 people / 47 presidencies through Trump's 2nd term — the brief's "46 presidencies" is off by one (Biden was the 46th, Trump's second term is the 47th). OK.
+- Presidents serving on/after 1900: 22 people (McKinley through Trump).
+- Current Court: 9 justices OK.
+- Current Senate: 100 serving senators OK.
+
+### Presidents (all 22)
+
+Birthdates checked against Wikidata P569 (all 22, matched by QID, bioguide ID or name) and against the bioguide-derived congress-legislators record for the 10 who also served in Congress.
+
+No discrepancies.
+
+### Justices (all 68)
+
+judges.csv vs each justice's FJC page (birth date, appointing president(s), end of active service), and birth date vs Wikidata.
+
+**FJC page vs CSV:**
+
+No discrepancies.
+
+**Wikidata:**
+
+No discrepancies.
+
+### Senators (10 random, seed 1900)
+
+Birth dates in senators.csv come straight from congress-legislators, which is itself compiled from bioguide; the independent check here is Wikidata.
+
+| Senator | State | Born (ours) | Born (Wikidata) | Service (ours) | Senate service (Wikidata P39) | Result |
+|---|---|---|---|---|---|---|
+| Elaine Schwartzenburg Edwards | LA | 1929-03-08 | 1929-03-08 | 1972–1972 | 1972–1972 | OK |
+| John Benjamin Kendrick | WY | 1857-09-06 | 1857-09-06 | 1917–1933 | 1917–1919, 1919–1921, 1921–1923, 1923–1925, 1925–1927, 1927–1929, 1929–1931, 1931–1933, 1933–1933 | OK |
+| Maria Cantwell | WA | 1958-10-13 | 1958-10-13 | 2001– | 2001–2003, 2003–2005, 2005–2007, 2007–2009, 2009–2011, 2011–2013, 2013–2015, 2015–2017, 2017–2019, 2019–2021, 2021–2023, 2023– | OK |
+| Edmund Sixtus Muskie | ME | 1914-03-28 | 1914-03-28 | 1959–1980 | 1959–1961, 1961–1963, 1963–1965, 1965–1967, 1967–1969, 1969–1971, 1971–1973, 1973–1975, 1975–1977, 1977–1979, 1979–1980 | OK |
+| Oren Ethelbirt Long | HI | 1889-03-04 | 1889-03-04 | 1959–1963 | 1959–1961, 1961–1963 | OK |
+| Birch Evans Bayh | IN | 1928-01-22 | 1928, 1928-01-22 | 1963–1981 | 1963–1965, 1965–1967, 1967–1969, 1969–1971, 1971–1973, 1973–1975, 1975–1977, 1977–1979, 1979–1981 | OK |
+| Marlow Webster Cook | KY | 1926-07-27 | 1926-07-27 | 1968–1974 | 1968–1969, 1969–1971, 1971–1973, 1973–1974 | OK |
+| Alexander Grant Barry | OR | 1892-08-23 | 1892-08-23 | 1938–1939 | 1938–1939 | OK |
+| Hiram Warren Johnson | CA | 1866-09-02 | 1866-09-02 | 1917–1945 | 1917–1919, 1919–1921, 1921–1923, 1923–1925, 1925–1927, 1927–1929, 1929–1931, 1931–1933, 1933–1935, 1935–1937, 1937–1939, 1939–1941, 1941–1943, 1943–1945, 1945–1945 | OK |
+| Daniel Frederic Steck | IA | 1881-12-16 | 1881-12-16 | 1926–1931 | 1926–1927, 1927–1929, 1929–1931 | OK |
+
+### Final row counts
+
+- presidents.csv: 22
+- justices.csv: 68
+- senators.csv: 1153
