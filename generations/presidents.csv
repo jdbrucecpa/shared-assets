@@ -1,0 +1,23 @@
+name,born,birth_year,generation,jones,start_year,end_year,serving,party,presidencies,bioguide,wikidata
+"William McKinley, Jr.",1843-01-29,1843,Progressive,False,1897,1901,False,Republican,1,M000522,
+Theodore Roosevelt,1858-10-27,1858,Progressive,False,1901,1909,False,Republican,1,R000429,
+William Howard Taft,1857-09-15,1857,Progressive,False,1909,1913,False,Republican,1,,
+Woodrow Wilson,1856-12-28,1856,Progressive,False,1913,1921,False,Democrat,1,,
+Warren Gamaliel Harding,1865-11-02,1865,Missionary,False,1921,1923,False,Republican,1,H000192,
+Calvin Coolidge,1872-07-04,1872,Missionary,False,1923,1929,False,Republican,1,C000738,
+Herbert Clark Hoover,1874-08-10,1874,Missionary,False,1929,1933,False,Republican,1,,
+Franklin Delano Roosevelt,1882-01-30,1882,Missionary,False,1933,1945,False,Democrat,1,,
+Harry S. Truman,1884-05-08,1884,Lost,False,1945,1953,False,Democrat,1,T000387,
+Dwight David Eisenhower,1890-10-14,1890,Lost,False,1953,1961,False,Republican,1,,
+John Fitzgerald Kennedy,1917-05-29,1917,Greatest,False,1961,1963,False,Democrat,1,K000107,
+Lyndon Baines Johnson,1908-08-27,1908,Greatest,False,1963,1969,False,Democrat,1,J000160,
+Richard Milhous Nixon,1913-01-09,1913,Greatest,False,1969,1974,False,Republican,1,N000116,
+"Gerald Rudolph Ford, Jr.",1913-07-14,1913,Greatest,False,1974,1977,False,Republican,1,F000260,
+James Earl Carter,1924-10-01,1924,Greatest,False,1977,1981,False,Democrat,1,,
+Ronald Wilson Reagan,1911-02-06,1911,Greatest,False,1981,1989,False,Republican,1,,
+George Herbert Walker Bush,1924-06-12,1924,Greatest,False,1989,1993,False,Republican,1,B001166,
+William Jefferson Clinton,1946-08-19,1946,Boomer,False,1993,2001,False,Democrat,1,,
+George Walker Bush,1946-07-06,1946,Boomer,False,2001,2009,False,Republican,1,,Q207
+Barack Hussein Obama,1961-08-04,1961,Boomer,True,2009,2017,False,Democrat,1,O000167,Q76
+Donald J. Trump,1946-06-14,1946,Boomer,False,2017,,True,Republican,2,,Q22686
+"Joseph Robinette Biden, Jr.",1942-11-20,1942,Silent,False,2021,2025,False,Democrat,1,B000444,Q6279
