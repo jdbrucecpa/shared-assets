@@ -14,10 +14,15 @@ tagged by birth-year generation (Strauss–Howe through 1900, Pew from 1901) plu
 | `representation.csv` | Long form: body × period × generation, seat share, population shares, ratios |
 | `population_shares_voting_age.csv` | Generation shares of the voting-age population, 1900–present (Census) |
 | `representation_*.png` | Heatmap, small multiples, and life-cycle charts |
+| `parity.csv`, `parity.png` | Generational Power Parity score per year (overall, per body, variants, age gap) |
+| `outcomes.csv` | Annual prosperity, productivity and well-being series used for comparison |
+| `parity_outcomes.md` | Does parity line up with good times? Tests, terciles, robustness |
+| `parity_good_times.png`, `parity_outcomes_scatter.png` | Charts for the above |
 
 Rebuild (downloads sources into `.cache/`, then checks against FJC pages and Wikidata):
 
 ```sh
-pip install pandas matplotlib tabulate
-python -I build.py && python -I verify.py && python -I representation.py
+pip install pandas matplotlib tabulate xlrd openpyxl statsmodels
+python -I build.py && python -I verify.py && python -I representation.py \
+  && python -I parity.py && python -I outcomes.py
 ```
